@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deck AI — Presentation Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ───────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Base ────────────────────────────────────────────────────────────── */
+    :root {
+      --navy:        #090942;
+      --purple-soft: #E4E4FB;
+      --gray-light:  #F9F9F9;
+      --black:       #000000;
+      --white:       #FFFFFF;
+      --border:      #e8e8f0;
+      --radius-card: 20px;
+      --radius-input: 10px;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(180deg, rgba(228,228,251,0.45) 0%, #ffffff 55%);
+      min-height: 100vh;
+      color: var(--black);
+    }
+
+    /* ── Nav ─────────────────────────────────────────────────────────────── */
+    nav {
+      padding: 28px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--purple-soft);
+      padding: 5px 12px;
+      border-radius: 100px;
+      opacity: 0.8;
+    }
+
+    /* ── Main layout ─────────────────────────────────────────────────────── */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 48px 24px 120px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(36px, 5vw, 52px);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      margin-bottom: 52px;
+    }
+
+    /* ── Form card ───────────────────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-card);
+      padding: 40px;
+      margin-bottom: 24px;
+    }
+
+    .field { margin-bottom: 24px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-input);
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--black);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus { border-color: var(--navy); }
+
+    /* Custom select arrow */
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid rgba(0,0,0,0.35);
+      pointer-events: none;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 16px;
+    }
+
+    /* ── Logo upload ─────────────────────────────────────────────────────── */
+    .upload-area {
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius-input);
+      padding: 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: transparent;
+    }
+
+    .upload-area:hover { border-color: var(--navy); background: var(--gray-light); }
+    .upload-area.has-file { border-style: solid; border-color: var(--navy); }
+
+    .upload-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: var(--gray-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+
+    .upload-text { flex: 1; }
+    .upload-text strong { font-size: 14px; font-weight: 500; display: block; margin-bottom: 2px; }
+    .upload-text span   { font-size: 12px; opacity: 0.45; }
+
+    #logo-input { display: none; }
+
+    .clear-logo {
+      background: none;
+      border: none;
+      font-size: 16px;
+      opacity: 0.35;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+      transition: opacity 0.15s;
+      display: none;
+    }
+    .clear-logo:hover { opacity: 0.7; }
+
+    /* ── Primary button ──────────────────────────────────────────────────── */
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--navy);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius-input);
+      padding: 16px 28px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-top: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.88; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.99); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Status states ───────────────────────────────────────────────────── */
+    #status { display: none; }
+
+    .status-box {
+      background: var(--white);
+      border-radius: var(--radius-card);
+      padding: 40px;
+      text-align: center;
+    }
+
+    /* Loading */
+    .spinner {
+      width: 36px; height: 36px;
+      border: 2.5px solid var(--purple-soft);
+      border-top-color: var(--navy);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-title {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .status-sub {
+      font-size: 14px;
+      opacity: 0.45;
+      line-height: 1.5;
+    }
+
+    /* Success */
+    .success-icon {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: var(--purple-soft);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      margin: 0 auto 20px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius-input);
+      padding: 14px 28px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.15s;
+      margin-top: 24px;
+    }
+    .btn-download:hover { opacity: 0.85; }
+
+    .btn-again {
+      display: block;
+      margin: 14px auto 0;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      opacity: 0.4;
+      text-decoration: underline;
+      transition: opacity 0.15s;
+    }
+    .btn-again:hover { opacity: 0.7; }
+
+    /* Error */
+    .error-icon { font-size: 28px; margin-bottom: 14px; }
+
+    .error-message {
+      font-size: 14px;
+      color: #b00020;
+      margin-bottom: 20px;
+      line-height: 1.5;
+      max-width: 420px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .btn-retry {
+      background: none;
+      border: 1.5px solid var(--navy);
+      border-radius: var(--radius-input);
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-retry:hover { background: var(--navy); color: var(--white); }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 40px 24px;
+      font-size: 12px;
+      opacity: 0.3;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 540px) {
+      nav { padding: 20px 24px; }
+      .card { padding: 28px 24px; }
+      .row { grid-template-columns: 1fr; }
+      h1 { margin-bottom: 36px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-logo">Deck AI</div>
+    <div class="nav-badge">Powered by Claude</div>
+  </nav>
+
+  <main>
+    <p class="eyebrow">AI presentation generator</p>
+    <h1>Turn any topic into<br>a polished slide deck.</h1>
+
+    <!-- ── Form ──────────────────────────────────────────────────────────── -->
+    <div id="form-section">
+      <div class="card">
+
+        <!-- Topic -->
+        <div class="field">
+          <label for="topic">Topic</label>
+          <input
+            type="text"
+            id="topic"
+            placeholder="e.g. The Future of Renewable Energy"
+            autocomplete="off"
+            maxlength="200"
+          />
+        </div>
+
+        <!-- Slide count + Instructions -->
+        <div class="row">
+          <div class="field">
+            <label for="slides">Slides</label>
+            <div class="select-wrap">
+              <select id="slides">
+                <option value="6">6 slides</option>
+                <option value="8" selected>8 slides</option>
+                <option value="10">10 slides</option>
+                <option value="12">12 slides</option>
+                <option value="15">15 slides</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="instructions">
+              Instructions <span style="font-weight:400;letter-spacing:0">(optional)</span>
+            </label>
+            <input
+              type="text"
+              id="instructions"
+              placeholder="e.g. Technical audience, focus on data"
+              maxlength="500"
+            />
+          </div>
+        </div>
+
+        <!-- Logo upload -->
+        <div class="field">
+          <label>Logo <span style="font-weight:400;letter-spacing:0">(optional — appears on every slide)</span></label>
+          <div class="upload-area" id="upload-area" onclick="document.getElementById('logo-input').click()">
+            <div class="upload-icon" id="upload-icon">📎</div>
+            <div class="upload-text">
+              <strong id="upload-label">Click to upload logo</strong>
+              <span id="upload-hint">.png or .jpg, max 2 MB</span>
+            </div>
+            <button class="clear-logo" id="clear-logo" onclick="clearLogo(event)" title="Remove logo">✕</button>
+          </div>
+          <input type="file" id="logo-input" accept=".png,.jpg,.jpeg,.webp" onchange="handleLogoSelect(event)" />
+        </div>
+
+        <button class="btn-primary" id="generate-btn" onclick="generate()">
+          <span id="btn-text">Generate Presentation</span>
+        </button>
+
+      </div><!-- .card -->
+    </div><!-- #form-section -->
+
+    <!-- ── Status area ────────────────────────────────────────────────────── -->
+    <div id="status"></div>
+
+  </main>
+
+  <footer>Presentations are generated fresh each time. No data is stored.</footer>
+
+  <script>
+    // ── Logo handling ───────────────────────────────────────────────────────
+    let logoFile = null;
+
+    function handleLogoSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        alert('Logo file must be under 2 MB.');
+        e.target.value = '';
+        return;
+      }
+      logoFile = file;
+      document.getElementById('upload-area').classList.add('has-file');
+      document.getElementById('upload-icon').textContent = '✓';
+      document.getElementById('upload-label').textContent = file.name;
+      document.getElementById('upload-hint').textContent = (file.size / 1024).toFixed(0) + ' KB';
+      document.getElementById('clear-logo').style.display = 'block';
+    }
+
+    function clearLogo(e) {
+      e.stopPropagation();
+      logoFile = null;
+      document.getElementById('logo-input').value = '';
+      document.getElementById('upload-area').classList.remove('has-file');
+      document.getElementById('upload-icon').textContent = '📎';
+      document.getElementById('upload-label').textContent = 'Click to upload logo';
+      document.getElementById('upload-hint').textContent = '.png or .jpg, max 2 MB';
+      document.getElementById('clear-logo').style.display = 'none';
+    }
+
+    // ── Generate ────────────────────────────────────────────────────────────
+    async function generate() {
+      const topic = document.getElementById('topic').value.trim();
+      if (!topic) {
+        document.getElementById('topic').focus();
+        document.getElementById('topic').style.borderColor = '#b00020';
+        return;
+      }
+      document.getElementById('topic').style.borderColor = '';
+
+      const n_slides  = document.getElementById('slides').value;
+      const instructions = document.getElementById('instructions').value.trim();
+
+      // Build multipart form
+      const fd = new FormData();
+      fd.append('topic', topic);
+      fd.append('n_slides', n_slides);
+      fd.append('instructions', instructions);
+      if (logoFile) fd.append('logo', logoFile, logoFile.name);
+
+      setLoading(true);
+      showStatus('loading', topic);
+
+      try {
+        const res = await fetch('/api/generate', { method: 'POST', body: fd });
+
+        if (!res.ok) {
+          let msg = `Server error (${res.status})`;
+          try { const j = await res.json(); msg = j.detail || msg; } catch (_) {}
+          throw new Error(msg);
+        }
+
+        // Derive filename from Content-Disposition, fall back to topic
+        let filename = topic.slice(0, 40).replace(/\s+/g, '_').toLowerCase() + '.pptx';
+        const cd = res.headers.get('content-disposition');
+        if (cd) {
+          const m = cd.match(/filename[^;=\n]*=["']?([^"';\n]+)["']?/);
+          if (m && m[1]) filename = m[1].trim();
+        }
+
+        const blob = await res.blob();
+        triggerDownload(blob, filename);
+        showStatus('success', topic, blob, filename);
+
+      } catch (err) {
+        showStatus('error', topic, null, null, err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ── Trigger browser download ────────────────────────────────────────────
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href     = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    // ── UI state helpers ────────────────────────────────────────────────────
+    function setLoading(on) {
+      document.getElementById('generate-btn').disabled = on;
+      document.getElementById('btn-text').textContent = on
+        ? 'Generating…'
+        : 'Generate Presentation';
+    }
+
+    function showStatus(state, topic, blob, filename, errorMsg) {
+      const el = document.getElementById('status');
+      el.style.display = 'block';
+
+      if (state === 'loading') {
+        el.innerHTML = `
+          <div class="status-box">
+            <div class="spinner"></div>
+            <div class="status-title">Designing your slides…</div>
+            <div class="status-sub">
+              Claude is writing content and selecting layouts.<br>
+              This usually takes 15–30 seconds.
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (state === 'success') {
+        const url = URL.createObjectURL(blob);
+        el.innerHTML = `
+          <div class="status-box">
+            <div class="success-icon">✓</div>
+            <div class="status-title">Your deck is ready.</div>
+            <div class="status-sub">${escHtml(filename)}</div>
+            <button class="btn-download" onclick="triggerDownload(window.__lastBlob, '${escHtml(filename)}')">
+              ↓ &nbsp;Download .pptx
+            </button>
+            <button class="btn-again" onclick="resetForm()">Generate another</button>
+          </div>`;
+        window.__lastBlob = blob;          // keep blob reference for re-download
+        window.__lastFilename = filename;
+        return;
+      }
+
+      if (state === 'error') {
+        el.innerHTML = `
+          <div class="status-box">
+            <div class="error-icon">✕</div>
+            <div class="status-title">Something went wrong.</div>
+            <div class="error-message">${escHtml(errorMsg)}</div>
+            <button class="btn-retry" onclick="generate()">Try again</button>
+          </div>`;
+        return;
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('status').style.display = 'none';
+      document.getElementById('status').innerHTML = '';
+      document.getElementById('topic').value = '';
+      document.getElementById('instructions').value = '';
+      clearLogo(new Event('click'));
+      document.getElementById('topic').focus();
+    }
+
+    function escHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Enter key submits
+    document.getElementById('topic').addEventListener('keydown', e => {
+      if (e.key === 'Enter') generate();
+    });
+  </script>
+</body>
+</html>
