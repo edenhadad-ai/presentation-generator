@@ -18,3 +18,7 @@ env/
 out/
 outputs/
 static/generated/
+
+# Budapest poll data (runtime state)
+budapest_data.json
+budapest_data.json.tmp
