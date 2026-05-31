@@ -14,9 +14,8 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
 app = FastAPI(title="AI Presentation Generator", docs_url=None, redoc_url=None)
@@ -58,51 +57,6 @@ def _safe_filename(topic: str) -> str:
 @app.get("/", response_class=HTMLResponse)
 async def index():
     return FileResponse("static/index.html")
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Budapest trip availability poll
-#
-# A tiny shared calendar — one link the whole family opens to mark the June 2026
-# days they CAN'T fly, so the days everyone is free become obvious.
-# State lives in a small JSON file (see budapest_store.py).
-# ─────────────────────────────────────────────────────────────────────────────
-
-class AvailabilityUpdate(BaseModel):
-    device_id: str = Field(..., min_length=1, max_length=64)
-    name: str = Field("", max_length=40)
-    unavailable: list[str] = Field(default_factory=list, max_length=40)
-
-
-@app.get("/budapest", response_class=HTMLResponse)
-async def budapest_page():
-    """The shareable availability calendar (mobile-friendly)."""
-    return FileResponse("static/budapest.html")
-
-
-@app.get("/api/budapest")
-async def budapest_state():
-    """Return everyone's current selections."""
-    from budapest_store import get_state
-
-    return JSONResponse(get_state())
-
-
-@app.post("/api/budapest")
-async def budapest_save(update: AvailabilityUpdate):
-    """Save one person's 'can't fly' days and return the updated state."""
-    from budapest_store import upsert_participant
-
-    try:
-        state = upsert_participant(
-            device_id=update.device_id,
-            name=update.name,
-            unavailable=update.unavailable,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    return JSONResponse(state)
 
 
 @app.post("/api/generate")
