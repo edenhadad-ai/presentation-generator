@@ -19,6 +19,22 @@ from pydantic import ValidationError
 
 from schemas import CardSpec, ColumnSpec, LayoutType, PresentationSpec, SlideSpec
 
+MODEL = "claude-opus-5"
+FALLBACK_MODEL = "claude-opus-4-8"  # Opus 5 has had brief outages (status.claude.com); same price/API surface
+
+
+def _with_model_fallback(call):
+    """Run call(model) on Opus 5; on a transient failure (429/5xx/529/connection), retry once on the fallback."""
+    try:
+        return call(MODEL)
+    except anthropic.APIConnectionError:
+        return call(FALLBACK_MODEL)
+    except anthropic.APIStatusError as e:
+        if e.status_code == 429 or e.status_code >= 500:
+            return call(FALLBACK_MODEL)
+        raise
+
+
 # ---------------------------------------------------------------------------
 # Layout guidance fed to the AI
 # ---------------------------------------------------------------------------
@@ -167,14 +183,14 @@ def generate_presentation(
 
     user_prompt += "\nCall the create_presentation tool with the complete slide deck."
 
-    response = client.messages.create(
-        model="claude-opus-4-6",
+    response = _with_model_fallback(lambda model: client.messages.create(
+        model=model,
         max_tokens=8096,
         system=system_prompt,
         tools=[PRESENTATION_TOOL],
         tool_choice={"type": "tool", "name": "create_presentation"},
         messages=[{"role": "user", "content": user_prompt}],
-    )
+    ))
 
     # Extract tool use result
     tool_result = None
